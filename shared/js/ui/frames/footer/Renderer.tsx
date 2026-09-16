@@ -1,6 +1,6 @@
 import * as React from "react";
 import {useMemo} from "react";
-import {Translatable, VariadicTranslatable} from "tc-shared/ui/react-elements/i18n";
+import {Translatable} from "tc-shared/ui/react-elements/i18n";
 import {server_connections} from "tc-shared/ConnectionManager";
 import {StatusController} from "tc-shared/ui/frames/footer/StatusController";
 import {ConnectionStatusEvents} from "tc-shared/ui/frames/footer/StatusDefinitions";
@@ -14,11 +14,6 @@ const VersionsRenderer = () => (
         <a className={cssStyle.version} key={"version"}>
             <Translatable>Version:</Translatable> {__build.version}
         </a>
-        <div className={cssStyle.source} key={"link"}>
-            <VariadicTranslatable text={"(Open source on {})"}>
-                <a target="_blank" href="https://github.com/TeaSpeak/TeaSpeak-Web">github.com</a>
-            </VariadicTranslatable>
-        </div>
     </React.Fragment>
 );
 
