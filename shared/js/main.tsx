@@ -11,7 +11,7 @@ import {formatMessage} from "tc-shared/ui/frames/chat";
 import {openModalNewcomer} from "tc-shared/ui/modal/ModalNewcomer";
 import {global_client_actions} from "tc-shared/events/GlobalEvents";
 import {MenuEntryType, spawn_context_menu} from "tc-shared/ui/elements/ContextMenu";
-import {copyToClipboard} from "tc-shared/utils/helpers";
+import {copyToClipboard, hashPassword} from "tc-shared/utils/helpers";
 import {checkForUpdatedApp} from "tc-shared/update";
 import {setupJSRender} from "tc-shared/ui/jsrender";
 import {ConnectRequestData} from "tc-shared/ipc/ConnectHandler";
@@ -221,10 +221,39 @@ async function doHandleConnectRequest(serverAddress: string, serverUniqueId: str
     const serverPassword = parameters.getValue(AppParameters.KEY_CONNECT_SERVER_PASSWORD, undefined);
     const passwordsHashed = parameters.getValue(AppParameters.KEY_CONNECT_PASSWORDS_HASHED);
 
-    const channel = parameters.getValue(AppParameters.KEY_CONNECT_CHANNEL, undefined);
+    const channelId = parameters.getValue(AppParameters.KEY_CONNECT_CHANNEL_ID, undefined);
+    const channel = channelId !== undefined ? "/" + channelId : parameters.getValue(AppParameters.KEY_CONNECT_CHANNEL, undefined);
     const channelPassword = parameters.getValue(AppParameters.KEY_CONNECT_CHANNEL_PASSWORD, undefined);
 
     const connectToken = parameters.getValue(AppParameters.KEY_CONNECT_TOKEN, undefined);
+    const bookmarkLabel = parameters.getValue(AppParameters.KEY_CONNECT_BOOKMARK_LABEL, undefined);
+
+    const createConnectBookmark = async () => {
+        if(!bookmarkLabel) {
+            return;
+        }
+
+        try {
+            const serverPasswordHash = serverPassword && !passwordsHashed ? await hashPassword(serverPassword) : serverPassword;
+            const channelPasswordHash = channelPassword && !passwordsHashed ? await hashPassword(channelPassword) : channelPassword;
+
+            bookmarks.createBookmark({
+                displayName: bookmarkLabel,
+                connectProfile: profile.id,
+                connectOnStartup: false,
+
+                serverAddress,
+                serverPasswordHash,
+                defaultChannel: channel,
+                defaultChannelPasswordHash: channelPasswordHash,
+
+                previousEntry: undefined,
+                parentEntry: undefined
+            });
+        } catch(error) {
+            logWarn(LogCategory.BOOKMARKS, tr("Failed to create bookmark from connect URL: %o"), error);
+        }
+    };
 
     if(!targetServerConnection) {
         targetServerConnection = server_connections.getActiveConnectionHandler();
@@ -259,6 +288,7 @@ async function doHandleConnectRequest(serverAddress: string, serverUniqueId: str
 
         if(!channel) {
             /* No need to join any channel */
+            await createConnectBookmark();
             if(!connectToken) {
                 createInfoModal(tr("Already connected"), tr("You're already connected to the target server.")).open();
             } else {
@@ -275,6 +305,7 @@ async function doHandleConnectRequest(serverAddress: string, serverUniqueId: str
         }
 
         if(targetServerConnection.getClient().currentChannel() === targetChannel) {
+            await createConnectBookmark();
             createErrorModal(tr("Channel already joined"), tr("You already joined the channel.")).open();
             return { status: "channel-already-joined" };
         }
@@ -290,6 +321,7 @@ async function doHandleConnectRequest(serverAddress: string, serverUniqueId: str
         targetChannel.setCachedHashedPassword(channelPassword);
         /* Force join the channel. Either we have the password, can ignore the password or we don't want to join. */
         if(await targetChannel.joinChannel(true)) {
+            await createConnectBookmark();
             return { status: "success" };
         } else {
             /* TODO: More detail? */
@@ -314,6 +346,7 @@ async function doHandleConnectRequest(serverAddress: string, serverUniqueId: str
         }, false);
 
         if(targetServerConnection.connected) {
+            await createConnectBookmark();
             return { status: "success" };
         } else {
             /* TODO: More detail? */

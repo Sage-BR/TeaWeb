@@ -241,7 +241,7 @@ export namespace AppParameters {
 
     export const KEY_CONNECT_SERVER_PASSWORD: RegistryKey<string> = {
         key: "csp",
-        fallbackKeys: ["connect_server_password", "server-password"],
+        fallbackKeys: ["connect_server_password", "server-password", "password"],
         valueType: "string",
         description: "The password for the auto connect attempt."
     };
@@ -261,11 +261,25 @@ export namespace AppParameters {
         description: "The target channel for the connect attempt."
     };
 
+    export const KEY_CONNECT_CHANNEL_ID: RegistryKey<string> = {
+        key: "ccid",
+        fallbackKeys: ["connect_channel_id", "channelid", "cid"],
+        valueType: "string",
+        description: "The target channel ID for the connect attempt. Takes precedence over the channel path."
+    };
+
     export const KEY_CONNECT_CHANNEL_PASSWORD: RegistryKey<string> = {
         key: "ccp",
-        fallbackKeys: ["connect_channel_password", "channel-password"],
+        fallbackKeys: ["connect_channel_password", "channel-password", "channelpassword"],
         valueType: "string",
         description: "The target channel password (hashed) for the connect attempt."
+    };
+
+    export const KEY_CONNECT_BOOKMARK_LABEL: RegistryKey<string> = {
+        key: "addbookmark",
+        fallbackKeys: ["bookmark", "bookmark_name"],
+        valueType: "string",
+        description: "Create a bookmark with this label after a successful connect request."
     };
 
 

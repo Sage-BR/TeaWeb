@@ -9,7 +9,6 @@ import {ClientIcon} from "svg-sprites/client-icons";
 import {LoadingDots} from "tc-shared/ui/react-elements/LoadingDots";
 import {createErrorModal} from "tc-shared/ui/elements/Modal";
 import {Slider} from "tc-shared/ui/react-elements/Slider";
-import {RadioButton} from "tc-shared/ui/react-elements/RadioButton";
 import {VadType} from "tc-shared/voice/RecorderProfile";
 import {getKeyDescription, KeyDescriptor} from "tc-shared/PPTListener";
 import {spawnKeySelect} from "tc-shared/ui/modal/ModalKeySelect";
@@ -567,47 +566,18 @@ const VadSelector = (props: { events: Registry<MicrophoneSettingsEvents> }) => {
 
     return (
         <div className={cssStyle.containerSelectVad}>
-            <div className={cssStyle.fieldset}>
-                <div className={cssStyle.containerOption}>
-                    <RadioButton
-                        name={"vad-type"}
-                        onChange={() => {
-                            props.events.fire("action_set_setting", {setting: "vad-type", value: "push_to_talk"})
-                        }}
-                        selected={selectedType === "push_to_talk"}
-                        disabled={selectedType === "loading"}
-                    >
-                        <a><Translatable>Push to Talk</Translatable></a>
-                    </RadioButton>
-                    <div className={cssStyle.containerButton}>
-                        <PPTKeyButton events={props.events}/>
-                    </div>
-                </div>
-                <div className={cssStyle.containerOption}>
-                    <RadioButton
-                        name={"vad-type"}
-                        onChange={() => {
-                            props.events.fire("action_set_setting", {setting: "vad-type", value: "threshold"})
-                        }}
-                        selected={selectedType === "threshold"}
-                        disabled={selectedType === "loading"}
-                    >
-                        <a><Translatable>Voice activity detection</Translatable></a>
-                    </RadioButton>
-                </div>
-                <div className={cssStyle.containerOption}>
-                    <RadioButton
-                        name={"vad-type"}
-                        onChange={() => {
-                            props.events.fire("action_set_setting", {setting: "vad-type", value: "active"})
-                        }}
-                        selected={selectedType === "active"}
-                        disabled={selectedType === "loading"}
-                    >
-                        <a><Translatable>Always active</Translatable></a>
-                    </RadioButton>
-                </div>
+            <div className={cssStyle.segmentedOptions}>
+                {(["push_to_talk", "threshold", "active"] as VadType[]).map((type, index) => (
+                    <label key={type}>
+                        <input type="radio" name="vad-type" checked={selectedType === type}
+                               disabled={selectedType === "loading"}
+                               onChange={() => props.events.fire("action_set_setting", {setting: "vad-type", value: type})}/>
+                        <span>{index === 0 ? <Translatable>Push to Talk</Translatable> :
+                            index === 1 ? <Translatable>Voice activity detection</Translatable> : <Translatable>Always active</Translatable>}</span>
+                    </label>
+                ))}
             </div>
+            {selectedType === "push_to_talk" && <div className={cssStyle.containerButton}><PPTKeyButton events={props.events}/></div>}
         </div>
     );
 }

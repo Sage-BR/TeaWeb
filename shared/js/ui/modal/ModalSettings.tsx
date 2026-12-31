@@ -191,30 +191,41 @@ export function spawnSettingsModal(default_page?: string): Modal {
     modal = createModal({
         header: tr("Settings"),
         body: () => {
-            const tag = $("#tmpl_settings").renderTag().dividerfy();
+            const tag = $("#tmpl_settings").renderTag();
 
             /* general "tab" mechanic */
             const left = tag.find("> .left");
             const right = tag.find("> .right");
             {
                 left.find(".entry:not(.group)").on('click', event => {
-                    const entry = $(event.target);
+                    const entry = $(event.currentTarget);
                     right.find("> .container").addClass("hidden");
-                    left.find(".selected").removeClass("selected");
+                    left.find(".selected").removeClass("selected").attr("aria-pressed", "false");
 
                     const target = entry.attr("container");
                     if (!target) return;
 
                     right.find("> .container." + target).removeClass("hidden");
-                    entry.addClass("selected");
+                    entry.addClass("selected").attr("aria-pressed", "true");
                 })
             }
+
+            right.find("> .container").each((_, element) => {
+                const panel = $(element);
+                const name = Array.from(element.classList).find(value => value !== "container" && value !== "hidden");
+                const entry = left.find(".entry[container]").filter((_, item) => $(item).attr("container") === name);
+                if (entry.length) {
+                    $("<h2 class='settings-page-title'>").text(entry.text()).prependTo(panel);
+                }
+            });
 
             /* initialize all tabs */
 
             /* enable one tab */
             {
-                left.find(".entry[container" + (default_page ? ("='" + default_page + "'") : "") + "]").first().trigger('click');
+                const entries = left.find(".entry[container]");
+                const requested = entries.filter((_, item) => $(item).attr("container") === default_page);
+                (requested.length ? requested : entries).first().trigger('click');
             }
 
             return tag;
@@ -263,6 +274,22 @@ function settings_general_application(container: JQuery, modal: Modal) {
             select.find("option[value='-1']").prop("selected", true);
         }
 
+        const choices = $("<div class='settings-segmented-options' role='group'>").attr("aria-label", tr("Font size"));
+        select.find("option:not([value='-1'])").each((_, option) => {
+            const button = $("<button type='button'>").text($(option).text()).attr("aria-pressed", "false");
+            button.on("click", () => select.val($(option).val()).trigger("change"));
+            choices.append(button);
+        });
+        const update_choices = () => {
+            choices.find("button").each((index, button) => {
+                const selected = select.val() === select.find("option:not([value='-1'])").eq(index).val();
+                $(button).attr("aria-pressed", selected ? "true" : "false").toggleClass("selected", selected);
+            });
+        };
+        select.hide().after(choices);
+        select.on("change", update_choices);
+        update_choices();
+
         select.on('change', event => {
             const value = parseInt(select.val() as string);
             settings.setValue(Settings.KEY_FONT_SIZE, value);
@@ -274,7 +301,7 @@ function settings_general_application(container: JQuery, modal: Modal) {
     {
         const option = container.find(".option-all-permissions") as JQuery<HTMLInputElement>;
         option.on('change', event => {
-            settings.setValue(Settings.KEY_HOSTBANNER_BACKGROUND, option[0].checked);
+            settings.setValue(Settings.KEY_PERMISSIONS_SHOW_ALL, option[0].checked);
         }).prop("checked", settings.getValue(Settings.KEY_PERMISSIONS_SHOW_ALL));
     }
 }
@@ -501,14 +528,16 @@ function settings_general_language(container: JQuery, modal: Modal) {
 
 function settings_general_keymap(container: JQuery, modal: Modal) {
     const entry = <KeyMapSettings/>;
-    ReactDOM.render(entry, container[0]);
-    modal.close_listener.push(() => ReactDOM.unmountComponentAtNode(container[0]));
+    const mount = $("<div class='settings-react-content'>").appendTo(container)[0];
+    ReactDOM.render(entry, mount);
+    modal.close_listener.push(() => ReactDOM.unmountComponentAtNode(mount));
 }
 
 function settings_general_notifications(container: JQuery, modal: Modal) {
     const entry = <NotificationSettings/>;
-    ReactDOM.render(entry, container[0]);
-    modal.close_listener.push(() => ReactDOM.unmountComponentAtNode(container[0]));
+    const mount = $("<div class='settings-react-content'>").appendTo(container)[0];
+    ReactDOM.render(entry, mount);
+    modal.close_listener.push(() => ReactDOM.unmountComponentAtNode(mount));
 }
 
 function settings_general_chat(container: JQuery, modal: Modal) {
@@ -600,9 +629,10 @@ function settings_audio_microphone(container: JQuery, modal: Modal) {
     initialize_audio_microphone_controller(registry);
 
     const entry = <MicrophoneSettings events={registry}/>;
-    ReactDOM.render(entry, container[0]);
+    const mount = $("<div class='settings-react-content'>").appendTo(container)[0];
+    ReactDOM.render(entry, mount);
     modal.close_listener.push(() => {
-        ReactDOM.unmountComponentAtNode(container[0]);
+        ReactDOM.unmountComponentAtNode(mount);
         registry.fire("notify_destroy");
     });
 

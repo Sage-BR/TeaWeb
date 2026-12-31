@@ -1,6 +1,49 @@
 @import "../../../../css/static/properties";
 @import "../../../../css/static/mixin";
 
+.segmentedOptions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35em;
+    padding: .4em;
+    background: #20232a;
+    border: 1px solid #414650;
+    border-radius: .75em;
+
+    label {
+        position: relative;
+        flex: 1 1 8em;
+        cursor: pointer;
+        input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 2.7em;
+            padding: .4em .65em;
+            text-align: center;
+            border: 1px solid transparent;
+            border-radius: .55em;
+            color: #c6cbd5;
+        }
+        input:checked + span { background: #354967; border-color: #6585b6; color: #fff; }
+        input:focus-visible + span { outline: 2px solid #a9c7ff; outline-offset: 2px; }
+    }
+}
+
+.container {
+    min-width: 0;
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: 1.2em;
+    .left, .right {
+        flex: 1 1 18em;
+        min-width: 0;
+        width: auto;
+        margin: 0;
+    }
+}
+
 .highlightContainer {
     height: 100%;
     width: 100%;
@@ -13,8 +56,10 @@
     flex-shrink: 1;
     flex-grow: 1;
 
-    min-width: 43em;
-    min-height: 41em;
+    min-width: 0;
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: 1.2em;
 
     background-color: inherit;
     position: relative;
